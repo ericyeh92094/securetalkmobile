@@ -25,28 +25,23 @@ qwen3/
 
 Passing `/path/to/qwen3/small.bin` is enough for this first phase; tokenizer and template paths are derived from the model path.
 
-## C API example
+## Mobile builds
 
-Build from the repository root:
-
-```bash
-cmake -S . -B build-qwen3-summary \
-  -DSHERPA_ONNX_ENABLE_QWEN3_SUMMARY=ON \
-  -DSHERPA_ONNX_ENABLE_BINARY=ON \
-  -DSHERPA_ONNX_BUILD_C_API_EXAMPLES=ON
-
-cmake --build build-qwen3-summary --target qwen3-summary-c-api -j
-```
-
-Run:
+Build from the repository root using one of:
 
 ```bash
-./build-qwen3-summary/bin/qwen3-summary-c-api \
-  /path/to/qwen3/small.bin \
-  "今天會議討論第三季產品規劃，工程團隊本週完成重構。" \
-  128
+bash build-ios.sh
+bash build-android-arm64-v8a.sh
 ```
+
+Both enable `SHERPA_ONNX_ENABLE_QWEN3_SUMMARY`. Android's JNI bridge is in
+`android/SherpaOnnx/app/src/main/cpp/`; iOS's bridge is inside
+`ios-swift/SecureTalkiOS/Native/`. The upstream CLI example is not included
+in this mobile-only repository. See [model preparation](../../docs/MODELS.md).
 
 ## Current limitations
 
-This is the backend/API foundation. Swift service and UI replacement are intended as the next phase. The module still inherits some low-level loader behavior from `runq.c`; callers should validate model, tokenizer, and template files before creating the handle.
+The module inherits low-level loader behavior from `runq.c`; callers should
+validate model, tokenizer, and template files before creating the handle.
+Only the existing custom binary format is supported. Public weight provenance
+and redistribution rights have not yet been verified.

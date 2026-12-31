@@ -1,0 +1,16 @@
+plugins {
+    id 'com.android.asset-pack'
+}
+
+assetPack {
+    packName = "qwen3_assets_1"
+    dynamicDelivery {
+        // install-time: baked into the base APK/AAB so the model is available on
+        // every install (Play Store or sideloaded). Fast-follow was previously
+        // used but (a) is stripped from raw APK builds, causing sideloaded users
+        // to see "Download failed", and (b) has a 512 MB per-pack size limit,
+        // which small.bin.part_aa (~1000 MB) exceeds. install-time allows up to
+        // 1.5 GB per pack, so both parts fit.
+        deliveryType = "install-time"
+    }
+}

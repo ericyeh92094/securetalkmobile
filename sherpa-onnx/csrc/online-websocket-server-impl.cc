@@ -5,6 +5,7 @@
 #include "sherpa-onnx/csrc/online-websocket-server-impl.h"
 #include "sherpa-onnx/csrc/macros.h"
 
+#include <chrono>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -27,6 +28,18 @@ void OnlineWebsocketDecoderConfig::Register(ParseOptions *po) {
 
   po->Register("end-tail-padding", &end_tail_padding,
                "It determines the length of tail_padding at the end of audio.");
+
+  po->Register("max-connection-idle-ms", &max_connection_idle_ms,
+               "Maximum idle time (in milliseconds) for a connection before "
+               "closing it. If set to 0 or negative, idle timeout is disabled.");
+
+  po->Register("input-sample-rate", &input_sample_rate,
+               "Sample rate (Hz) of the audio samples sent by the client. "
+               "If <= 0, we assume the client already sends samples at the "
+               "recognizer's expected rate (typically 16000). If set to a "
+               "different rate (e.g. 48000), the server will automatically "
+               "resample the incoming audio down to the recognizer's expected "
+               "rate before feature extraction.");
 }
 
 void OnlineWebsocketDecoderConfig::Validate() const {
@@ -72,10 +85,15 @@ std::shared_ptr<Connection> OnlineWebsocketDecoder::GetOrCreateConnection(
 
 void OnlineWebsocketDecoder::AcceptWaveform(std::shared_ptr<Connection> c) {
   std::lock_guard<std::mutex> lock(c->mutex);
-  float sample_rate = config_.recognizer_config.feat_config.sampling_rate;
+  float recognizer_rate = config_.recognizer_config.feat_config.sampling_rate;
+  float input_rate = config_.input_sample_rate > 0
+                         ? static_cast<float>(config_.input_sample_rate)
+                         : recognizer_rate;
   while (!c->samples.empty()) {
     const auto &s = c->samples.front();
-    c->s->AcceptWaveform(sample_rate, s.data(), s.size());
+    // OnlineStream::AcceptWaveform auto-resamples when input_rate differs
+    // from the recognizer's expected rate.
+    c->s->AcceptWaveform(input_rate, s.data(), s.size());
     c->samples.pop_front();
   }
 }
@@ -83,18 +101,23 @@ void OnlineWebsocketDecoder::AcceptWaveform(std::shared_ptr<Connection> c) {
 void OnlineWebsocketDecoder::InputFinished(std::shared_ptr<Connection> c) {
   std::lock_guard<std::mutex> lock(c->mutex);
 
-  float sample_rate = config_.recognizer_config.feat_config.sampling_rate;
+  float recognizer_rate = config_.recognizer_config.feat_config.sampling_rate;
+  float input_rate = config_.input_sample_rate > 0
+                         ? static_cast<float>(config_.input_sample_rate)
+                         : recognizer_rate;
 
   while (!c->samples.empty()) {
     const auto &s = c->samples.front();
-    c->s->AcceptWaveform(sample_rate, s.data(), s.size());
+    c->s->AcceptWaveform(input_rate, s.data(), s.size());
     c->samples.pop_front();
   }
 
+  // Tail padding is fed at the recognizer's own rate (no resampling needed).
   std::vector<float> tail_padding(
-      static_cast<int64_t>(config_.end_tail_padding * sample_rate));
+      static_cast<int64_t>(config_.end_tail_padding * recognizer_rate));
 
-  c->s->AcceptWaveform(sample_rate, tail_padding.data(), tail_padding.size());
+  c->s->AcceptWaveform(recognizer_rate, tail_padding.data(),
+                       tail_padding.size());
 
   c->s->InputFinished();
   c->eof = true;
@@ -150,8 +173,23 @@ void OnlineWebsocketDecoder::ProcessConnections(const asio::error_code &ec) {
       continue;
     }
 
-    // TODO(fangun): If the connection is timed out, we need to also
-    // add it to `to_remove`
+    // Check if the connection has timed out due to inactivity
+    if (config_.max_connection_idle_ms > 0) {
+      auto now = std::chrono::steady_clock::now();
+      auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+          now - c->last_active);
+      if (elapsed.count() > config_.max_connection_idle_ms) {
+        SHERPA_ONNX_LOGE("Connection timeout: %ld ms elapsed > %d ms limit",
+                         elapsed.count(), config_.max_connection_idle_ms);
+        asio::post(server_->GetWorkContext(),
+                   [this, hdl = c->hdl]() {
+                     server_->Close(hdl, websocketpp::close::status::going_away,
+                                    "Connection timeout due to inactivity");
+                   });
+        to_remove.push_back(hdl);
+        continue;
+      }
+    }
 
     // this stream has enough frames and is currently not processed by any
     // threads, so put it into the ready queue
@@ -321,8 +359,11 @@ bool OnlineWebsocketServer::Contains(connection_hdl hdl) const {
 }
 
 void OnlineWebsocketServer::OnMessage(connection_hdl hdl,
-                                      server::message_ptr msg) {
+                                       server::message_ptr msg) {
   auto c = decoder_.GetOrCreateConnection(hdl);
+
+  // Update the last activity time
+  c->last_active = std::chrono::steady_clock::now();
 
   const std::string &payload = msg->get_payload();
 

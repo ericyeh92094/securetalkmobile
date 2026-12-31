@@ -177,8 +177,11 @@ int32_t main(int32_t argc, char *argv[]) {
   std::string server_ip = "127.0.0.1";
   int32_t server_port = 6006;
 
-  // Sample rate of the input wave. No resampling is made.
-  int32_t sample_rate = 16000;
+  // Sample rate of the input wave. If <= 0, we use the sample rate from the
+  // WAV file itself. Otherwise, this is only used as a sanity-check hint; the
+  // audio is sent to the server at its actual rate and the server can resample
+  // if it was started with --input-sample-rate=<actual rate>.
+  int32_t sample_rate = 0;
   int32_t samples_per_message = 8000;
   float seconds_per_message = 0.2;
 
@@ -187,8 +190,11 @@ int32_t main(int32_t argc, char *argv[]) {
   po.Register("server-ip", &server_ip, "IP address of the websocket server");
   po.Register("server-port", &server_port, "Port of the websocket server");
   po.Register("sample-rate", &sample_rate,
-              "Sample rate of the input wave. Should be the one expected by "
-              "the server");
+              "Expected sample rate of the input wave. If <= 0 (default), "
+              "the actual sample rate from the WAV header is used. If > 0 "
+              "and it does not match the WAV, a warning is printed but the "
+              "audio is still sent (server can resample when started with "
+              "--input-sample-rate).");
 
   po.Register("samples-per-message", &samples_per_message,
               "Send this number of samples per message.");
@@ -211,19 +217,9 @@ int32_t main(int32_t argc, char *argv[]) {
     return -1;
   }
 
-  // 0.01 is an arbitrary value. You can change it.
-  if (samples_per_message <= 0.01 * sample_rate) {
-    SHERPA_ONNX_LOGE("--samples-per-message is too small: %d",
-                     samples_per_message);
-    return -1;
-  }
-
-  // 100 is an arbitrary value. You can change it.
-  if (samples_per_message >= sample_rate * 100) {
-    SHERPA_ONNX_LOGE("--samples-per-message is too small: %d",
-                     samples_per_message);
-    return -1;
-  }
+  // Note: samples_per_message vs sample_rate range checks are performed
+  // after we know the actual sample rate (see below), because --sample-rate
+  // defaults to 0 (auto-detect from WAV).
 
   if (seconds_per_message < 0) {
     SHERPA_ONNX_LOGE("--seconds-per-message is too small: %.3f",
@@ -258,9 +254,27 @@ int32_t main(int32_t argc, char *argv[]) {
     return -1;
   }
 
-  if (actual_sample_rate != sample_rate) {
-    SHERPA_ONNX_LOGE("Expected sample rate: %d, given %d", sample_rate,
-                     actual_sample_rate);
+  if (sample_rate <= 0) {
+    sample_rate = actual_sample_rate;
+  } else if (actual_sample_rate != sample_rate) {
+    SHERPA_ONNX_LOGE(
+        "Note: --sample-rate=%d differs from WAV rate %d. Sending audio at "
+        "the WAV's actual rate (%d Hz). Make sure the server was started "
+        "with --input-sample-rate=%d so it can resample correctly.",
+        sample_rate, actual_sample_rate, actual_sample_rate,
+        actual_sample_rate);
+    sample_rate = actual_sample_rate;
+  }
+
+  // Sanity check messaging size using the (now real) sample_rate.
+  if (samples_per_message <= 0.01 * sample_rate) {
+    SHERPA_ONNX_LOGE("--samples-per-message is too small: %d",
+                     samples_per_message);
+    return -1;
+  }
+  if (samples_per_message >= sample_rate * 100) {
+    SHERPA_ONNX_LOGE("--samples-per-message is too large: %d",
+                     samples_per_message);
     return -1;
   }
 

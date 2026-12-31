@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="left_conversation_title">左側說話者群組</string>
+    <string name="right_conversation_title">右側說話者群組</string>
+    <string name="bidi_settings_swap">交換左右面板</string>
+    <string name="bidi_settings_swap_hint">交換後左欄會顯示日語/英語，右欄會顯示中文/韓文。</string>
+    <string name="bidi_settings_left_target">左側翻譯目標 (中文 / 韓國語)</string>
+    <string name="bidi_settings_right_target">右側翻譯目標 (English / 日本語)</string>
+</resources>
+

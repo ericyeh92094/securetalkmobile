@@ -39,20 +39,17 @@ if (CMAKE_VERSION VERSION_GREATER_EQUAL "3.24.0")
 endif()
 
 
-if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-  set(SUGGEST_BUILD_BINARIES ON)
-else()
-  set(SUGGEST_BUILD_BINARIES OFF)
-endif()
+# SecureTalk Mobile builds libraries, not upstream desktop examples.
+set(SUGGEST_BUILD_BINARIES OFF)
 
 option(SHERPA_ONNX_ENABLE_PYTHON "Whether to build Python" OFF)
 option(SHERPA_ONNX_ENABLE_TESTS "Whether to build tests" OFF)
 option(SHERPA_ONNX_ENABLE_CHECK "Whether to build with assert" OFF)
 option(BUILD_SHARED_LIBS "Whether to build shared libraries" OFF)
-option(SHERPA_ONNX_ENABLE_PORTAUDIO "Whether to build with portaudio" ON)
+option(SHERPA_ONNX_ENABLE_PORTAUDIO "Whether to build with portaudio" OFF)
 option(SHERPA_ONNX_ENABLE_JNI "Whether to build JNI internface" OFF)
 option(SHERPA_ONNX_ENABLE_C_API "Whether to build C API" ON)
-option(SHERPA_ONNX_ENABLE_WEBSOCKET "Whether to build webscoket server/client" ON)
+option(SHERPA_ONNX_ENABLE_WEBSOCKET "Whether to build webscoket server/client" OFF)
 option(SHERPA_ONNX_ENABLE_GPU "Enable ONNX Runtime GPU support" OFF)
 option(SHERPA_ONNX_ENABLE_DIRECTML "Enable ONNX Runtime DirectML support" OFF)
 option(SHERPA_ONNX_LINK_D3D "Whether static ONNX runtime lib with DML" OFF)
@@ -67,9 +64,9 @@ option(SHERPA_ONNX_ENABLE_WASM_VAD_ASR "Whether to enable WASM for VAD+ASR" OFF)
 option(SHERPA_ONNX_ENABLE_WASM_NODEJS "Whether to enable WASM for NodeJS" OFF)
 option(SHERPA_ONNX_ENABLE_WASM_SPEECH_ENHANCEMENT "Whether to enable WASM for speech enhancement" OFF)
 option(SHERPA_ONNX_ENABLE_BINARY "Whether to build binaries" ${SUGGEST_BUILD_BINARIES})
-option(SHERPA_ONNX_ENABLE_TTS "Whether to build TTS related code" ON)
+option(SHERPA_ONNX_ENABLE_TTS "Whether to build TTS related code" OFF)
 option(SHERPA_ONNX_ENABLE_QWEN3_SUMMARY "Whether to build the independent Qwen3 summary module" ON)
-option(SHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION "Whether to build speaker diarization related code" ON)
+option(SHERPA_ONNX_ENABLE_SPEAKER_DIARIZATION "Whether to build speaker diarization related code" OFF)
 option(SHERPA_ONNX_LINK_LIBSTDCPP_STATICALLY "True to link libstdc++ statically. Used only when BUILD_SHARED_LIBS is OFF on Linux" ON)
 option(SHERPA_ONNX_USE_PRE_INSTALLED_ONNXRUNTIME_IF_AVAILABLE "True to use pre-installed onnxruntime if available" ON)
 option(SHERPA_ONNX_ENABLE_SANITIZER "Whether to enable ubsan and asan" OFF)
@@ -87,6 +84,9 @@ set(SHERPA_ONNX_LINUX_ARM64_GPU_ONNXRUNTIME_VERSION "1.11.0" CACHE STRING "Used 
 #   - Dynamic CRT:  /MD  (Release), /MDd (Debug)
 option(SHERPA_ONNX_USE_STATIC_CRT "For Windows only. ON to use static CRT (/MT /MTd); OFF to use dynamic (/MD /MDd)" ON)
 
+if(SHERPA_ONNX_ENABLE_PYTHON OR SHERPA_ONNX_ENABLE_WASM OR SHERPA_ONNX_BUILD_C_API_EXAMPLES)
+  message(FATAL_ERROR "SecureTalk Mobile contains only iOS/Android sources. Python, WASM and upstream examples are not included.")
+endif()
 
 # On Windows with MSVC, explicitly control which C runtime (CRT) to use.
 #
@@ -530,10 +530,6 @@ if(NOT BUILD_SHARED_LIBS AND CMAKE_SYSTEM_NAME STREQUAL Linux)
   endif()
 endif()
 
-if(SHERPA_ONNX_ENABLE_PYTHON)
-  include(pybind11)
-endif()
-
 include(kaldi-native-fbank)
 include(kaldi-decoder)
 include(onnxruntime)
@@ -599,15 +595,6 @@ endif()
 
 add_subdirectory(sherpa-onnx)
 
-if(SHERPA_ONNX_ENABLE_C_API AND SHERPA_ONNX_ENABLE_BINARY AND SHERPA_ONNX_BUILD_C_API_EXAMPLES)
-  set(SHERPA_ONNX_PKG_WITH_CARGS "-lcargs")
-  add_subdirectory(c-api-examples)
-  add_subdirectory(cxx-api-examples)
-endif()
-
-if(SHERPA_ONNX_ENABLE_WASM)
-  add_subdirectory(wasm)
-endif()
 
 message(STATUS "CMAKE_CXX_FLAGS: ${CMAKE_CXX_FLAGS}")
 

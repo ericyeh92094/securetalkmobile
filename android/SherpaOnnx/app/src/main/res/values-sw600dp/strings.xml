@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    sw600dp (tablet) overrides that restore the original left/right
+    orientation-based wording. Phone (default values/) uses top/bottom
+    because the BiDi panels stack vertically on narrow screens.
+-->
+<resources>
+    <string name="left_conversation_title">Left speaker group</string>
+    <string name="right_conversation_title">Right speaker group</string>
+    <string name="bidi_settings_swap">Swap Left and Right Panels</string>
+    <string name="bidi_settings_swap_hint">After swapping, left panel shows English/Japanese, right panel shows Chinese/Korean.</string>
+    <string name="bidi_settings_left_target">Left Translation Target (Chinese / Korean)</string>
+    <string name="bidi_settings_right_target">Right Translation Target (English / Japanese)</string>
+</resources>
+

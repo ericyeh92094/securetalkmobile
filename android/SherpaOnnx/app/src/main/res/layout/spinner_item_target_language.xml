@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Custom spinner item that forces a visible text color and padding.
+     Required because vivo OriginOS (Android 16) does not render text in
+     android.R.layout.simple_spinner_item when the app theme is
+     Theme.MaterialComponents (Material 2). -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="48dp"
+    android:gravity="center_vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:textColor="@color/secure_text_primary"
+    android:textSize="16sp"
+    android:ellipsize="end"
+    android:singleLine="true" />
+

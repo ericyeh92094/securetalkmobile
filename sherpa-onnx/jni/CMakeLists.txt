@@ -50,7 +50,12 @@ add_library(sherpa-onnx-jni SHARED ${sources})
 target_compile_definitions(sherpa-onnx-jni PRIVATE SHERPA_ONNX_BUILD_SHARED_LIBS=1)
 target_compile_definitions(sherpa-onnx-jni PRIVATE SHERPA_ONNX_BUILD_MAIN_LIB=1)
 
-if(ANDROID OR (UNIX AND NOT APPLE))
+if(ANDROID)
+  target_link_options(sherpa-onnx-jni PRIVATE
+    "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/sherpa-onnx-symbols.lds"
+    "-Wl,-z,max-page-size=16384"
+  )
+elseif(UNIX AND NOT APPLE)
   set_target_properties(sherpa-onnx-jni PROPERTIES
     LINK_FLAGS "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/sherpa-onnx-symbols.lds"
   )

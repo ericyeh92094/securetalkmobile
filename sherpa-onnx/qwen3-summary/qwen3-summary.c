@@ -694,7 +694,8 @@ static void qwen3_attention_heads_range(Transformer *transformer, int layer,
     }
 }
 
-static float *forward(Transformer *transformer, int token, int pos) {
+static float *forward(Transformer *transformer, int token, int pos,
+                      int compute_logits) {
     Config *p = &transformer->config;
     TransformerWeights* w = &transformer->weights;
     RunState* s = &transformer->state;
@@ -814,6 +815,8 @@ static float *forward(Transformer *transformer, int token, int pos) {
         for (int i = 0; i < p->dim; i++)
             s->x[i] += s->xb[i];
     }
+
+    if (!compute_logits) return NULL;
 
     // final rmsnorm
     rmsnorm(s->x, s->x, w->rms_final_weight, p->dim);
@@ -1638,7 +1641,8 @@ static void generate(Transformer *transformer, Tokenizer *tokenizer, Sampler *sa
 
     while (pos < transformer->config.seq_len) {
         // forward the transformer to get logits for the next token
-        float *logits = forward(transformer, token, pos);
+        int need_logits = pos >= num_prompt_tokens - 1;
+        float *logits = forward(transformer, token, pos, need_logits);
 
         // advance the state state machine
         if (pos < num_prompt_tokens - 1) {
@@ -1737,8 +1741,9 @@ static void chat(Transformer *transformer, Tokenizer *tokenizer, Sampler *sample
         }
 
         // forward the transformer to get logits for the next token
-        float *logits = forward(transformer, token, pos++);
-        next = sample(sampler, logits);
+        int need_logits = pos >= num_prompt_tokens - 1;
+        float *logits = forward(transformer, token, pos++, need_logits);
+        if (need_logits) next = sample(sampler, logits);
 
         // assistant is responding
         if (pos >= num_prompt_tokens) {
@@ -2029,8 +2034,10 @@ void SherpaOnnxQwen3SummaryReset(const SherpaOnnxQwen3Summary *summary) {
     if (!summary) return;
     SherpaOnnxQwen3Summary *s = (SherpaOnnxQwen3Summary *)summary;
     if (!s->has_transformer) return;
-    free_run_state(&s->transformer.state);
-    malloc_run_state(&s->transformer.state, &s->transformer.config);
+    // The generation loop overwrites activations and all KV-cache positions that
+    // it reads (attention only visits 0..pos). Reallocating/zero-filling the full
+    // cache here is very expensive on mobile: with the iOS default ctx=4096 this
+    // touches about 896 MB per request for the bundled small.bin model.
     s->cancelled = 0;
 }
 
@@ -2214,7 +2221,8 @@ static const SherpaOnnxQwen3SummaryResult *qwen3_generate_internal(
             break;
         }
 
-        float *logits = forward(&s->transformer, token, pos);
+        int need_logits = pos >= num_prompt_tokens - 1;
+        float *logits = forward(&s->transformer, token, pos, need_logits);
         if (pos < num_prompt_tokens - 1) {
             next = prompt_tokens[pos + 1];
         } else {

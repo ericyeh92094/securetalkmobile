@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="left_conversation_title">左側のスピーカーグループ</string>
+    <string name="right_conversation_title">右側のスピーカーグループ</string>
+    <string name="bidi_settings_swap">左右のパネルを入れ替える</string>
+    <string name="bidi_settings_swap_hint">入れ替え後、左パネルに英語/日本語、右パネルに中国語/韓国語が表示されます。</string>
+    <string name="bidi_settings_left_target">左側の翻訳ターゲット (中国語 / 韓国語)</string>
+    <string name="bidi_settings_right_target">右側の翻訳ターゲット (英語 / 日本語)</string>
+</resources>
+

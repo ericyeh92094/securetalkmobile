@@ -14,6 +14,12 @@ if(APPLE)
   target_link_libraries(sherpa-onnx-qwen3-summary PUBLIC "-framework Accelerate")
 endif()
 
+if(ANDROID)
+  target_link_options(sherpa-onnx-qwen3-summary PRIVATE
+    "-Wl,-z,max-page-size=16384"
+  )
+endif()
+
 if(NOT WIN32)
   target_link_libraries(sherpa-onnx-qwen3-summary PUBLIC m)
 endif()

@@ -1,25 +1,87 @@
+//file:noinspection GradleDependency
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+}
+
+def includeQwen3SummaryAssets = providers.gradleProperty('includeQwen3SummaryAssets')
+        .map { it.toBoolean() }
+        .getOrElse(true)
+
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+def filteredMainAssetsDir = layout.buildDirectory.dir('generated/filteredMainAssets')
+def syncFilteredMainAssets = tasks.register('syncFilteredMainAssets', Sync) {
+    from('src/main/assets') {
+        exclude 'qwen3/**'
+        exclude 'sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/**'
+        // Also exclude files moved to asr_assets
+        exclude 'model.int8.onnx'
+        exclude 'silero_vad.onnx'
+        exclude 'tokens.txt'
+        exclude 'tokens 2.txt'
+    }
+    into(filteredMainAssetsDir)
 }
 
 android {
-    namespace 'com.k2fsa.sherpa.onnx'
-    compileSdk 32
+    namespace 'com.securetalk_android.app'
+    //noinspection GradleDependency,AndroidGradlePluginVersion
+    compileSdk 36
+    ndkVersion '28.2.13676358'
 
     defaultConfig {
-        applicationId "com.k2fsa.sherpa.onnx"
+        applicationId "com.securetalk_android.app"
         minSdk 21
-        targetSdk 32
-        versionCode 20260508
-        versionName "1.13.1"
+        // targetSdk 36 (Android 16) is intentional: it already exceeds Play's
+        // Aug 2026 requirement (>=36) and every behavior change vs 35 has been
+        // audited for this app. Suppress the "recently edited" advisory.
+        //noinspection OldTargetApi,ExpiringTargetSdkVersion,ExpiredTargetSdkVersion,EditedTargetSdkVersion
+        targetSdk 36
+        versionCode 20260803
+        versionName "1.13.8"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            // Deliberately arm64-only: our sherpa-onnx models + Qwen3 assets
+            // already push the AAB toward the Play size limits; shipping an
+            // x86_64 slice for ChromeOS would ~double the download without
+            // adding a supported target audience for SecureTalkAndroid.
+            //noinspection ChromeOsAbiSupport
+            abiFilters 'arm64-v8a'
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags ''
+            }
+        }
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreProperties.containsKey("storeFile")) {
+                storeFile file(keystoreProperties["storeFile"])
+                storePassword keystoreProperties["storePassword"]
+                keyAlias keystoreProperties["keyAlias"]
+                keyPassword keystoreProperties["keyPassword"]
+            } else {
+                // Fallback to environment variables or dummy
+                storeFile file(System.getenv("KEYSTORE_FILE") ?: "release.jks")
+                storePassword System.getenv("KEYSTORE_PASSWORD") ?: "dummy_password"
+                keyAlias System.getenv("KEY_ALIAS") ?: "dummy_alias"
+                keyPassword System.getenv("KEY_PASSWORD") ?: "dummy_password"
+            }
+        }
     }
 
     buildTypes {
         release {
-            minifyEnabled false
+            signingConfig signingConfigs.release
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -27,31 +89,87 @@ android {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
     }
-    kotlinOptions {
-        jvmTarget = '1.8'
+
+    packagingOptions {
+        jniLibs {
+            // Required for Android 15+ devices that use 16 KB memory pages.
+            // Native libraries must be stored uncompressed and aligned in the APK.
+            useLegacyPackaging false
+        }
     }
 
-    aaptOptions {
-        noCompress 'onnx', 'ort', 'bin', 'so', 'rknn'
+    externalNativeBuild {
+        cmake {
+            path file('src/main/cpp/CMakeLists.txt')
+            version '3.22.1'
+        }
     }
 
     sourceSets {
         main {
+            // The large models are delivered via Play Asset Delivery asset packs.
+            // We must exclude them from the base APK to stay under the 200MB limit.
             assets {
                 exclude 'qwen3/**'
                 exclude 'sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20/**'
+                exclude 'model.int8.onnx'
+                exclude 'silero_vad.onnx'
+                exclude 'tokens.txt'
+                exclude 'tokens 2.txt'
+            }
+
+            if (!includeQwen3SummaryAssets) {
+                // If summary assets are explicitly excluded for dev builds,
+                // we use the filtered assets directory.
+                assets.srcDirs = [filteredMainAssetsDir.get().asFile]
             }
         }
+    }
+    androidResources {
+        noCompress 'onnx', 'ort', 'bin', 'so', 'rknn'
+    }
+
+    if (includeQwen3SummaryAssets) {
+        assetPacks = [":qwen3_assets_1", ":qwen3_assets_2", ":asr_assets"]
+    } else {
+        assetPacks = [":asr_assets"]
     }
 }
 
 dependencies {
 
+    // NOTE: dependency versions are pinned intentionally for this release.
+    // Do not bump AppCompat/Material/ConstraintLayout/core-ktx together with
+    // any other change -- upgrading them requires re-verifying the overlay
+    // service, the ML Kit translation call sites, and Play Asset Delivery.
+    // Per-line //noinspection GradleDependency silences the IDE "newer
+    // version available" advisories that don't affect the build.
+    //noinspection GradleDependency
     implementation 'androidx.core:core-ktx:1.7.0'
+    //noinspection GradleDependency
     implementation 'androidx.appcompat:appcompat:1.5.1'
+    //noinspection GradleDependency
     implementation 'com.google.android.material:material:1.7.0'
+    //noinspection GradleDependency
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    //noinspection GradleDependency,NewerVersionAvailable,AndroidLintNewerVersionAvailable
+    implementation 'com.google.code.gson:gson:2.10.1'
+    //noinspection GradleDependency
+    implementation 'com.google.mlkit:translate:17.0.3'
+
+    // Play Asset Delivery
+    implementation 'com.google.android.play:asset-delivery:2.3.0'
+    implementation 'com.google.android.play:asset-delivery-ktx:2.3.0'
+
     testImplementation 'junit:junit:4.13.2'
+    //noinspection GradleDependency
     androidTestImplementation 'androidx.test.ext:junit:1.1.4'
+    //noinspection GradleDependency
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.0'
+}
+
+if (!includeQwen3SummaryAssets) {
+    tasks.named('preBuild').configure {
+        dependsOn(syncFilteredMainAssets)
+    }
 }

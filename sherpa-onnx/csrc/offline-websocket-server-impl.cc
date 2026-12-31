@@ -5,6 +5,7 @@
 #include "sherpa-onnx/csrc/offline-websocket-server-impl.h"
 
 #include <algorithm>
+#include <chrono>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -26,6 +27,10 @@ void OfflineWebsocketDecoderConfig::Register(ParseOptions *po) {
       "Max utterance length in seconds. If we receive an utterance "
       "longer than this value, we will reject the connection. "
       "If you have enough memory, you can select a large value for it.");
+
+  po->Register("max-connection-idle-ms", &max_connection_idle_ms,
+               "Maximum idle time (in milliseconds) for a connection before "
+               "closing it. If set to 0 or negative, idle timeout is disabled.");
 }
 
 void OfflineWebsocketDecoderConfig::Validate() const {
@@ -62,59 +67,90 @@ void OfflineWebsocketDecoder::Decode() {
     return;
   }
 
-  int32_t size =
+  int32_t max_size =
       std::min(static_cast<int32_t>(streams_.size()), config_.max_batch_size);
-  SHERPA_ONNX_LOGE("size: %d", size);
+  SHERPA_ONNX_LOGE("max_size: %d", max_size);
 
   // We first lock the mutex for streams_, take items from it, and then
   // unlock the mutex; in doing so we don't need to lock the mutex to
   // access hdl and connection_data later.
-  std::vector<connection_hdl> handles(size);
+  std::vector<connection_hdl> handles;
+  handles.reserve(max_size);
 
   // Store connection_data here to prevent the data from being freed
   // while we are still using it.
-  std::vector<ConnectionDataPtr> connection_data(size);
+  std::vector<ConnectionDataPtr> connection_data;
+  connection_data.reserve(max_size);
 
-  std::vector<const float *> samples(size);
-  std::vector<int32_t> samples_length(size);
-  std::vector<std::unique_ptr<OfflineStream>> ss(size);
-  std::vector<OfflineStream *> p_ss(size);
+  std::vector<std::unique_ptr<OfflineStream>> ss;
+  ss.reserve(max_size);
+  std::vector<OfflineStream *> p_ss;
+  p_ss.reserve(max_size);
 
-  for (int32_t i = 0; i != size; ++i) {
+  auto now = std::chrono::steady_clock::now();
+  std::vector<connection_hdl> timed_out_handles;
+
+  for (int32_t i = 0; i != max_size && !streams_.empty(); ++i) {
     auto &p = streams_.front();
-    handles[i] = p.first;
-    connection_data[i] = p.second;
+    connection_hdl hdl = p.first;
+    ConnectionDataPtr d = p.second;
     streams_.pop_front();
 
-    auto sample_rate = connection_data[i]->sample_rate;
-    auto samples =
-        reinterpret_cast<const float *>(&connection_data[i]->data[0]);
-    auto num_samples = connection_data[i]->expected_byte_size / sizeof(float);
-    auto s = recognizer_.CreateStream();
-    s->AcceptWaveform(sample_rate, samples, num_samples);
+    // Check for timeout
+    if (config_.max_connection_idle_ms > 0) {
+      auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+          now - d->last_active);
+      if (elapsed.count() > config_.max_connection_idle_ms) {
+        SHERPA_ONNX_LOGE("Offline connection timeout: %ld ms elapsed > %d ms "
+                         "limit",
+                         elapsed.count(), config_.max_connection_idle_ms);
+        timed_out_handles.push_back(hdl);
+        continue;
+      }
+    }
 
-    ss[i] = std::move(s);
-    p_ss[i] = ss[i].get();
+    auto sample_rate = d->sample_rate;
+    auto samples_ptr = reinterpret_cast<const float *>(&d->data[0]);
+    auto num_samples = d->expected_byte_size / sizeof(float);
+    auto s = recognizer_.CreateStream();
+    s->AcceptWaveform(sample_rate, samples_ptr, num_samples);
+
+    handles.push_back(hdl);
+    connection_data.push_back(d);
+    ss.push_back(std::move(s));
+    p_ss.push_back(ss.back().get());
   }
 
   lock.unlock();
 
-  // Note: DecodeStreams is thread-safe
-  recognizer_.DecodeStreams(p_ss.data(), size);
+  // Close timed-out connections
+  for (auto hdl : timed_out_handles) {
+    asio::post(server_->GetConnectionContext(), [this, hdl]() {
+      server_->Close(hdl, websocketpp::close::status::going_away,
+                     "Connection timeout due to inactivity");
+    });
+  }
 
-  for (int32_t i = 0; i != size; ++i) {
-    connection_hdl hdl = handles[i];
-    asio::post(server_->GetConnectionContext(),
-               [this, hdl, result = ss[i]->GetResult()]() {
-                 websocketpp::lib::error_code ec;
-                 server_->GetServer().send(hdl, result.AsJsonString(),
-                                           websocketpp::frame::opcode::text,
-                                           ec);
-                 if (ec) {
-                   server_->GetServer().get_alog().write(
-                       websocketpp::log::alevel::app, ec.message());
-                 }
-               });
+  int32_t actual_size = static_cast<int32_t>(handles.size());
+  if (actual_size > 0) {
+    // Note: DecodeStreams is thread-safe
+    recognizer_.DecodeStreams(p_ss.data(), actual_size);
+
+    for (int32_t i = 0; i != actual_size; ++i) {
+      connection_hdl hdl = handles[i];
+      auto result = ss[i]->GetResult();
+      asio::post(server_->GetConnectionContext(),
+                 [this, hdl, result_str = result.AsJsonString()]() {
+                   websocketpp::lib::error_code ec;
+                   server_->GetServer().send(hdl, result_str,
+                                             websocketpp::frame::opcode::text,
+                                             ec);
+                   if (ec) {
+                     server_->GetServer().get_alog().write(
+                         websocketpp::log::alevel::app, ec.message());
+                   }
+                 });
+    }
   }
 }
 
@@ -180,10 +216,14 @@ void OfflineWebsocketServer::OnClose(connection_hdl hdl) {
 }
 
 void OfflineWebsocketServer::OnMessage(connection_hdl hdl,
-                                       server::message_ptr msg) {
+                                        server::message_ptr msg) {
   std::unique_lock<std::mutex> lock(mutex_);
   auto connection_data = connections_.find(hdl)->second;
   lock.unlock();
+
+  // Update the last activity time
+  connection_data->last_active = std::chrono::steady_clock::now();
+
   const std::string &payload = msg->get_payload();
 
   switch (msg->get_opcode()) {

@@ -1,4 +1,37 @@
-buuraeTlkild
+# SecureTalk Mobile: source and configuration only.
+build/
+build-*/
+.local/
+.gradle/
+.cxx/
+.externalNativeBuild/
+DerivedData/
+*.log
+*.apk
+*.aab
+*.ipa
+*.xcarchive/
+*.xcframework/
+*.dSYM/
+local.properties
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+**/app/release/
+/android/SherpaOnnx/asr_assets/src/main/assets/*
+/android/SherpaOnnx/qwen3_assets_1/src/main/assets/*
+/android/SherpaOnnx/qwen3_assets_2/src/main/assets/*
+/ios-swift/SecureTalkiOS/qwen3/*
+/ios-swift/SecureTalkiOS/models/
+/ios-swift/SecureTalkiOS/model.int8.onnx
+/ios-swift/SecureTalkiOS/silero_vad.onnx
+/ios-swift/SecureTalkiOS/tokens*.txt
+*.bin
+*.bin.part_*
+*.bin.tokenizer
+*.bin.template*
 *.zip
 *.tgz
 *.sw?
@@ -68,7 +101,6 @@ sherpa-onnx-whisper-*
 swift-api-examples/k2fsa-*
 run-*.sh
 two-pass-*.sh
-build-*
 
 ## User settings
 xcuserdata/
@@ -100,8 +132,6 @@ sherpa-onnx-kws-zipformer-wenetspeech-3.3M-2024-01-01
 *.dll
 *.lib
 *.tar.gz
-*.tar.bz2
-*.zip
 sherpa-onnx-ced-*
 node_modules
 package-lock.json
@@ -187,3 +217,10 @@ doxygen-docs
 sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25
 sherpa-onnx-spleeter-2stems-fp16
 sherpa-onnx-cohere-transcribe-14-lang-int8-2026-04-01
+
+# Required reproducible build tools and empty asset directory markers.
+!**/gradle/wrapper/gradle-wrapper.jar
+!/android/SherpaOnnx/asr_assets/src/main/assets/.gitkeep
+!/android/SherpaOnnx/qwen3_assets_1/src/main/assets/.gitkeep
+!/android/SherpaOnnx/qwen3_assets_2/src/main/assets/.gitkeep
+!/ios-swift/SecureTalkiOS/qwen3/.gitkeep

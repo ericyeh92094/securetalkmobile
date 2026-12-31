@@ -52,12 +52,18 @@ struct ConnectionData {
   // We expect that data.size() == expected_byte_size
   std::vector<int8_t> data;
 
+  // The last time we received a message from the client
+  // Used to detect idle connections for timeout
+  std::chrono::steady_clock::time_point last_active;
+
   void Clear() {
     sample_rate = 0;
     expected_byte_size = 0;
     cur = 0;
     data.clear();
   }
+
+  ConnectionData() : last_active(std::chrono::steady_clock::now()) {}
 };
 
 using ConnectionDataPtr = std::shared_ptr<ConnectionData>;
@@ -68,6 +74,10 @@ struct OfflineWebsocketDecoderConfig {
   int32_t max_batch_size = 5;
 
   float max_utterance_length = 300;  // seconds
+
+  // Maximum idle time (in milliseconds) for a connection before closing it.
+  // If set to 0 or negative, idle timeout is disabled.
+  int32_t max_connection_idle_ms = 60000;  // Default: 60 seconds
 
   void Register(ParseOptions *po);
   void Validate() const;

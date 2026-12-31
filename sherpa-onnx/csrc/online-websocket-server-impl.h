@@ -64,6 +64,18 @@ struct OnlineWebsocketDecoderConfig {
 
   float end_tail_padding = 0.8;
 
+  // Maximum idle time (in milliseconds) for a connection before closing it.
+  // If set to 0 or negative, idle timeout is disabled.
+  int32_t max_connection_idle_ms = 60000;  // Default: 60 seconds
+
+  // Sample rate of the audio samples sent by the client.
+  // If <= 0, we assume the client already sends samples at the recognizer's
+  // expected rate (i.e. feat_config.sampling_rate, typically 16000).
+  // If > 0 and different from the recognizer's expected rate, the OnlineStream
+  // will automatically resample the incoming audio to the expected rate before
+  // feature extraction. Common value: 48000 for browser/WebRTC sources.
+  int32_t input_sample_rate = 0;
+
   void Register(ParseOptions *po);
   void Validate() const;
 };

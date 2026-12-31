@@ -1,0 +1,13 @@
+plugins {
+    id 'com.android.asset-pack'
+}
+
+assetPack {
+    packName = "qwen3_assets_2"
+    dynamicDelivery {
+        // See qwen3_assets_1/build.gradle for the rationale. install-time is
+        // required so the model is always shipped inside the APK/AAB and never
+        // needs a runtime download from Play Asset Delivery.
+        deliveryType = "install-time"
+    }
+}
