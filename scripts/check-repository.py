@@ -24,6 +24,12 @@ def main():
             continue
         relative = Path(raw.decode('utf-8'))
         path = ROOT / relative
+        if path.is_symlink():
+            resolved = path.resolve()
+            if (path.readlink().is_absolute() or not resolved.is_file()
+                    or ROOT not in resolved.parents):
+                failures.append(f'Broken/nonportable source symlink: {relative}')
+                continue
         if not path.is_file():  # Pending deletions are intentional during restructuring.
             continue
         checked += 1
