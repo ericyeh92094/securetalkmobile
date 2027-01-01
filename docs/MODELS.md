@@ -30,6 +30,8 @@ Public model bundles are published as versioned release assets rather than
 Git objects. After a release is published, download and install its exact
 version from the repository root:
 
+Current bundle: [models-v1.0.0](https://github.com/ericyeh92094/securetalkmobile/releases/tag/models-v1.0.0)
+
 ```sh
 python3 scripts/install-model-bundle.py --version 1.0.0
 ```

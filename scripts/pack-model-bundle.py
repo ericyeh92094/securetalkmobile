@@ -11,7 +11,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = 'ericyeh92094/securetalkmobile'
-PART_SIZE = 1024 * 1024 * 1024
+PART_SIZE = 512 * 1024 * 1024
 NOTICE_NAME = 'MODEL-BUNDLE-NOTICE.txt'
 NOTICE_PATH = ROOT / 'docs/MODEL-BUNDLE-NOTICE.txt'
 
