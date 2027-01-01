@@ -20,21 +20,31 @@ build and install the three native libraries. Prepare model assets using
 `python3 scripts/prepare-assets.py --source /path/to/models` from the root.
 See [the mobile build guide](../../docs/BUILDING.md) for SDK/JDK requirements.
 
+The engine source is bundled under root `sherpa-onnx/`; no additional clone or
+submodule setup is required. The root script compiles the engine JNI and C
+summary backend and obtains ONNX Runtime prebuilt. Gradle only compiles the app
+summary JNI bridge and packages the supplied libraries. After editing engine
+source, rerun the root script before rebuilding the app to avoid stale `jniLibs`.
+See [source architecture](../../docs/ARCHITECTURE.md) for the full linkage.
+
 Then run from this Android project directory:
 
 ```zsh
 ./gradlew :app:assembleDebug
 ```
 
-Default builds include install-time Play Asset Delivery packs: `asr_assets`,
-`qwen3_assets_1`, and `qwen3_assets_2`. Only `arm64-v8a` is supported.
-Do not assume a raw debug APK contains the asset packs: verify delivery on a
-device, or use an AAB with bundletool local testing / Play testing.
+Only `arm64-v8a` is supported. A debug APK includes the prepared ASR assets
+directly so it can be run from Android Studio without Play Asset Delivery.
+This increases the APK size; if the model files have not been prepared, ASR
+will still be unavailable. Qwen3 summary models are not included in the debug
+APK. To test those, use an AAB with bundletool local testing or Play testing,
+and verify asset delivery on the device. By default, release builds continue to
+use the install-time `asr_assets`, `qwen3_assets_1`, and `qwen3_assets_2` packs.
 
-For a smaller development APK without local Qwen3 summary assets, build with:
+To exclude the Qwen3 asset packs from a development bundle, build with:
 
 ```zsh
-./gradlew :app:assembleDebug -PincludeQwen3SummaryAssets=false
+./gradlew :app:bundleDebug -PincludeQwen3SummaryAssets=false
 ```
 
 ## Assets expected

@@ -7,6 +7,19 @@ Only **iOS** and **Android (arm64-v8a)** are supported by this repository.
 Models, signing credentials, native binaries, and build outputs are not
 stored in Git.
 
+## Relationship to sherpa-onnx
+
+This is a mobile-focused derivative of **sherpa-onnx v1.13.1**, not a standalone
+app that downloads the sherpa engine during its build. The engine source is
+tracked directly in `sherpa-onnx/` in this repository; there are no submodules.
+Clone this repository once to obtain both applications and their native source.
+The native build scripts compile that source. **ONNX Runtime is different:**
+the scripts download versioned prebuilt runtime libraries.
+
+Pushing to this repository does not synchronize changes to or from k2-fsa.
+See [source architecture](docs/ARCHITECTURE.md) and
+[upstream maintenance](docs/UPSTREAM.md) for the integration contract.
+
 ## Start developing
 
 1. Run `git clone --depth 1 https://github.com/ericyeh92094/securetalkmobile.git`.
@@ -32,10 +45,24 @@ stored in Git.
 The inner `sherpa-onnx/` name and library names are retained for compatibility.
 Native outputs remain in ignored `build-ios/` and `build-android-arm64-v8a/`.
 
+## Guides
+
+| Task | Guide |
+| --- | --- |
+| Understand source ownership and native/app linkage | [ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Build from a fresh clone or rebuild native changes | [BUILDING.md](docs/BUILDING.md) |
+| Obtain and prepare model assets | [MODELS.md](docs/MODELS.md) |
+| Update the bundled sherpa engine | [UPSTREAM.md](docs/UPSTREAM.md) |
+| Understand existing validation limits | [VALIDATION.md](docs/VALIDATION.md) |
+| Understand why upstream directories were pruned | [RESTRUCTURE.md](docs/RESTRUCTURE.md) |
+
 ## Contributing
 
 Run `python3 scripts/check-repository.py` before submitting changes.
 Do not commit models, keystores, local SDK paths, or application packages.
+After modifying native source, rebuild with the platform script **before**
+building the app. Gradle and Xcode do not automatically rebuild the bundled
+sherpa engine. See [the contribution checklist](CONTRIBUTING.md).
 Build and verify the affected platform; device testing is required for audio,
 translation downloads, overlays, and Play Asset Delivery.
 

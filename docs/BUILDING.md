@@ -3,6 +3,20 @@
 Run commands from the repository root unless stated otherwise. Paths are
 relative to the checkout, so the outer folder may be named `securetalkmobile`.
 
+## Clone and source layout
+
+```sh
+git clone --depth 1 https://github.com/ericyeh92094/securetalkmobile.git
+cd securetalkmobile
+```
+
+This includes the bundled `sherpa-onnx/` native source and both applications.
+No second sherpa clone or `git submodule update` is needed. Do not rearrange
+the inner directories: includes and native library references use their
+relative paths. Omit `--depth 1` when upstream-history maintenance is required.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for source ownership and
+[UPSTREAM.md](UPSTREAM.md) for engine updates.
+
 ## Requirements
 
 - Python 3, CMake >= 3.15, curl, Git; Android additionally needs unzip.
@@ -24,6 +38,13 @@ relative to the checkout, so the outer folder may be named `securetalkmobile`.
 4. Prepare models as documented in [MODELS.md](MODELS.md).
 5. Open `android/SherpaOnnx/`, or run from that directory:
    `./gradlew :app:assembleDebug`.
+
+The three copied files are `libonnxruntime.so`, `libsherpa-onnx-jni.so` and
+`libsherpa-onnx-qwen3-summary.so`. Gradle builds a fourth file,
+`libsherpa-onnx-qwen3-summary-jni.so`, from the app's C++ bridge. Its
+`externalNativeBuild` does **not** compile the main sherpa engine. ONNX Runtime
+is downloaded prebuilt; the sherpa engine and summary backend are compiled
+from this checkout.
 
 For a smaller ASR-only development build, prepare assets with `--asr-only`
 and build with `-PincludeQwen3SummaryAssets=false`. This disables the Qwen
@@ -59,6 +80,25 @@ xcodebuild -project ios-swift/SecureTalkiOS/SecureTalkiOS.xcodeproj \
 
 ReplayKit/system-audio behavior must be tested on a device; simulator compile
 validation is not a substitute for runtime tests.
+
+## Rebuild after changing native source
+
+- Android: rerun `bash build-android-arm64-v8a.sh` from the root, then rebuild
+  the Gradle app. The script reuses available runtime files and the native
+  build directory, builds changed source, installs, and refreshes `jniLibs`.
+  `cmake --build build-android-arm64-v8a` alone does not refresh the app copies.
+- iOS: rerun `bash build-ios.sh`, then rebuild in Xcode. The script rebuilds
+  native slices and recreates the generated sherpa XCFramework. Xcode does not
+  invoke this script automatically.
+- When changing C/JNI interfaces, update the corresponding Swift/Kotlin
+  wrappers at the same time. Rebuild both platforms for common native changes.
+- After moving the checkout or changing toolchains, use fresh generated build
+  directories rather than reusing path-dependent caches. Never remove the
+  tracked `sherpa-onnx/` source as part of a build cleanup.
+
+Native outputs stay local or in CI artifacts, not in the source repo. A fresh
+clone needs native builds before app builds, even if models are not prepared.
+See [CONTRIBUTING.md](../CONTRIBUTING.md) for the validation checklist.
 
 ## Clean checkout verification
 
