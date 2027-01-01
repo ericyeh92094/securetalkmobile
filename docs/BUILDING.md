@@ -35,7 +35,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for source ownership and
 3. Run `bash build-android-arm64-v8a.sh`. This downloads ONNX Runtime 1.24.3,
    builds the native core and Qwen backend, and copies three `.so` files into
    the ignored `app/src/main/jniLibs/arm64-v8a/` directory.
-4. Prepare models as documented in [MODELS.md](MODELS.md).
+4. Download and stage the model bundle with
+   `python3 scripts/install-model-bundle.py --version 1.0.0`, or prepare
+   compatible external models as documented in [MODELS.md](MODELS.md).
 5. Open `android/SherpaOnnx/`, or run from that directory:
    `./gradlew :app:assembleDebug`.
 
@@ -63,7 +65,9 @@ a successful raw APK build alone does not prove model delivery works.
 2. Run `bash build-ios.sh`. This downloads ONNX Runtime 1.17.1 and builds
    device arm64 plus simulator arm64/x86_64 into `build-ios/sherpa-onnx.xcframework`.
    The runtime stays at the versioned path referenced by the Xcode project.
-3. Prepare models as documented in [MODELS.md](MODELS.md).
+3. Download and stage the model bundle with
+   `python3 scripts/install-model-bundle.py --version 1.0.0 --platform ios`,
+   or prepare compatible external models as documented in [MODELS.md](MODELS.md).
 4. Open `ios-swift/SecureTalkiOS/SecureTalkiOS.xcodeproj`, scheme `SecureTalkiOS`.
 5. For a device build, select your Apple Team for the app and broadcast extension.
    Set unique bundle IDs and register the App Group. Update both entitlements
@@ -108,5 +112,5 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md) for the validation checklist.
   versioned release URLs. Network access is required on the first native build.
 - Do not reuse CMake, Gradle, `.cxx`, or DerivedData caches after moving a checkout.
 - CI validates source policy, asset tooling, native libraries, and model-free
-  Android compilation. It does not download unknown-provenance Qwen weights or
-  certify device inference, signing, asset delivery, or App Store readiness.
+  Android compilation. It does not download the large model release bundle or
+  certify inference, signing, asset delivery, or App Store readiness.

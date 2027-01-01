@@ -16,8 +16,10 @@ The reviewed iOS app uses Apple's Translation framework. This Android project us
 ## Build
 
 Run `bash build-android-arm64-v8a.sh` from the repository root first to
-build and install the three native libraries. Prepare model assets using
-`python3 scripts/prepare-assets.py --source /path/to/models` from the root.
+build and install the three native libraries. Then download and stage the
+version-pinned MIT model bundle with
+`python3 scripts/install-model-bundle.py --version 1.0.0` from the root. To use
+your own compatible model files instead, follow [MODELS.md](../../docs/MODELS.md).
 See [the mobile build guide](../../docs/BUILDING.md) for SDK/JDK requirements.
 
 The engine source is bundled under root `sherpa-onnx/`; no additional clone or

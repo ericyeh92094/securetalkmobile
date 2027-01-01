@@ -1,15 +1,15 @@
 {
   "format_version": 1,
-  "note": "Checksums describe the existing compatible local assets, not a verified redistribution grant. See MODELS.md.",
+  "note": "The downloadable bundle is declared MIT by the repository maintainer; see MODEL-BUNDLE-NOTICE.txt. Hashes pin compatibility and package integrity, not upstream artifact provenance.",
   "files": [
-    {"name": "model.int8.onnx", "group": "asr", "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"},
-    {"name": "silero_vad.onnx", "group": "asr", "sha256": "2623a2953f6ff3d2c1e61740c6cdb7168133479b267dfef114a4a3cc5bdd788f"},
-    {"name": "tokens.txt", "group": "asr", "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"},
-    {"name": "qwen3/small.bin", "group": "summary", "sha256": "50e6b3df0ec874e16d65db0d805d453e216e5c802d102dd4c47b8559ba931cf7"},
-    {"name": "qwen3/small.bin.tokenizer", "group": "summary", "sha256": "d579ebaf81c8c54b07dd2d7fe4f0a447f66bfa61ba9a15900419dcdd38ce72ec"},
-    {"name": "qwen3/small.bin.template", "group": "summary", "sha256": "93f0bf926893d3fa0edf8a7bb64cc18164678961c6e59bc3f7098e3d4c733028"},
-    {"name": "qwen3/small.bin.template.with-system", "group": "summary", "sha256": "de6ab4fa93f8daeb37ee6d8bf5ad619e9198fc831fa9be4213a4bce4d9fc8f2a"},
-    {"name": "qwen3/small.bin.template.with-thinking", "group": "summary", "sha256": "6f5f89e755f99369db7b4e67779c9aa180e175fd59f599c3d8eb60fcb37259fe"},
-    {"name": "qwen3/small.bin.template.with-system-and-thinking", "group": "summary", "sha256": "592746945b64ad31c84235e1de4a63e4abcfcdc89b954c83b16eb4c35dcb276b"}
+    {"name": "model.int8.onnx", "group": "asr", "size": 239233841, "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"},
+    {"name": "silero_vad.onnx", "group": "asr", "size": 2327524, "sha256": "2623a2953f6ff3d2c1e61740c6cdb7168133479b267dfef114a4a3cc5bdd788f"},
+    {"name": "tokens.txt", "group": "asr", "size": 315894, "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"},
+    {"name": "qwen3/small.bin", "group": "summary", "size": 1828475136, "sha256": "50e6b3df0ec874e16d65db0d805d453e216e5c802d102dd4c47b8559ba931cf7"},
+    {"name": "qwen3/small.bin.tokenizer", "group": "summary", "size": 2189673, "sha256": "d579ebaf81c8c54b07dd2d7fe4f0a447f66bfa61ba9a15900419dcdd38ce72ec"},
+    {"name": "qwen3/small.bin.template", "group": "summary", "size": 71, "sha256": "93f0bf926893d3fa0edf8a7bb64cc18164678961c6e59bc3f7098e3d4c733028"},
+    {"name": "qwen3/small.bin.template.with-system", "group": "summary", "size": 103, "sha256": "de6ab4fa93f8daeb37ee6d8bf5ad619e9198fc831fa9be4213a4bce4d9fc8f2a"},
+    {"name": "qwen3/small.bin.template.with-thinking", "group": "summary", "size": 52, "sha256": "6f5f89e755f99369db7b4e67779c9aa180e175fd59f599c3d8eb60fcb37259fe"},
+    {"name": "qwen3/small.bin.template.with-system-and-thinking", "group": "summary", "size": 84, "sha256": "592746945b64ad31c84235e1de4a63e4abcfcdc89b954c83b16eb4c35dcb276b"}
   ]
 }

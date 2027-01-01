@@ -26,9 +26,9 @@ See [source architecture](docs/ARCHITECTURE.md) and
    Omit `--depth 1` only if the full upstream history is needed.
 2. Follow [BUILDING.md](docs/BUILDING.md) to install platform tools and build
    the native libraries.
-3. Obtain compatible models and run `scripts/prepare-assets.py` as described
-   in [MODELS.md](docs/MODELS.md). Qwen model provenance/distribution is not
-   yet verified; summary-enabled builds require externally supplied files.
+3. Download and stage the MIT model bundle with
+   `python3 scripts/install-model-bundle.py --version 1.0.0`, or supply your
+   own checksum-compatible files as described in [MODELS.md](docs/MODELS.md).
 4. Open `android/SherpaOnnx/` in Android Studio, or
    `ios-swift/SecureTalkiOS/SecureTalkiOS.xcodeproj` in Xcode.
 
@@ -51,7 +51,7 @@ Native outputs remain in ignored `build-ios/` and `build-android-arm64-v8a/`.
 | --- | --- |
 | Understand source ownership and native/app linkage | [ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Build from a fresh clone or rebuild native changes | [BUILDING.md](docs/BUILDING.md) |
-| Obtain and prepare model assets | [MODELS.md](docs/MODELS.md) |
+| Download, verify and stage model assets | [MODELS.md](docs/MODELS.md) |
 | Update the bundled sherpa engine | [UPSTREAM.md](docs/UPSTREAM.md) |
 | Understand existing validation limits | [VALIDATION.md](docs/VALIDATION.md) |
 | Understand why upstream directories were pruned | [RESTRUCTURE.md](docs/RESTRUCTURE.md) |
@@ -72,7 +72,8 @@ The native engine and interfaces derive from
 [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).
 Existing copyright notices and the [Apache-2.0 license](LICENSE) are retained.
 The Qwen backend derives from `qwen3.c/runq.c`; see its source notices.
-Model licenses are separate from this repository's license.
+The downloadable model bundle is separately declared MIT; see
+[`docs/MODEL-BUNDLE-NOTICE.txt`](docs/MODEL-BUNDLE-NOTICE.txt).
 `CHANGELOG.md` retains upstream release history, not the mobile app version.
 
 See [RESTRUCTURE.md](docs/RESTRUCTURE.md) for the scope of this fork.
